@@ -1,8 +1,8 @@
-import SqliteDb from 'better-sqlite3'
+import { Pool } from 'pg'
 import {
   Kysely,
   Migrator,
-  SqliteDialect,
+  PostgresDialect,
   Migration,
   MigrationProvider,
 } from 'kysely'
@@ -104,10 +104,13 @@ migrations['002'] = {
 
 // APIs
 
-export const createDb = (location: string): Database => {
+export const createDb = (connectionString: string): Database => {
   return new Kysely<DatabaseSchema>({
-    dialect: new SqliteDialect({
-      database: new SqliteDb(location),
+    dialect: new PostgresDialect({
+      pool: new Pool({
+        connectionString,
+        max: 10,
+      }),
     }),
   })
 }

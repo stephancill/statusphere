@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: "postgres:16-alpine"
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s # Check every 5 seconds for readiness
+      timeout: 5s # Allow up to 5 seconds for a response
+      retries: 3 # Fail after 3 unsuccessful attempts
+      start_period: 10s # Start checks after 10 seconds
+    networks:
+      - app-network
+
+volumes:
+  postgres-data:
+
+networks:
+  app-network:

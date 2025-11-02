@@ -11,7 +11,9 @@ export const env = cleanEnv(process.env, {
   }),
   PORT: port({ devDefault: testOnly(3000) }),
   PUBLIC_URL: url({ default: undefined }),
-  DB_PATH: str({ devDefault: ':memory:' }),
+  DATABASE_URL: str({
+    devDefault: 'postgresql://localhost:5432/statusphere_dev',
+  }),
   COOKIE_SECRET: str({ devDefault: '00000000000000000000000000000000' }),
   PRIVATE_KEYS: keys({ default: undefined }),
   LOG_LEVEL: str({

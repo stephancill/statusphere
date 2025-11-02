@@ -9,7 +9,11 @@ import type { Database } from '#/db'
 export class StateStore implements NodeSavedStateStore {
   constructor(private db: Database) {}
   async get(key: string): Promise<NodeSavedState | undefined> {
-    const result = await this.db.selectFrom('auth_state').selectAll().where('key', '=', key).executeTakeFirst()
+    const result = await this.db
+      .selectFrom('auth_state')
+      .selectAll()
+      .where('key', '=', key)
+      .executeTakeFirst()
     if (!result) return
     return JSON.parse(result.state) as NodeSavedState
   }
@@ -18,7 +22,7 @@ export class StateStore implements NodeSavedStateStore {
     await this.db
       .insertInto('auth_state')
       .values({ key, state })
-      .onConflict((oc) => oc.doUpdateSet({ state }))
+      .onConflict((oc) => oc.column('key').doUpdateSet({ state }))
       .execute()
   }
   async del(key: string) {
@@ -29,7 +33,11 @@ export class StateStore implements NodeSavedStateStore {
 export class SessionStore implements NodeSavedSessionStore {
   constructor(private db: Database) {}
   async get(key: string): Promise<NodeSavedSession | undefined> {
-    const result = await this.db.selectFrom('auth_session').selectAll().where('key', '=', key).executeTakeFirst()
+    const result = await this.db
+      .selectFrom('auth_session')
+      .selectAll()
+      .where('key', '=', key)
+      .executeTakeFirst()
     if (!result) return
     return JSON.parse(result.session) as NodeSavedSession
   }
@@ -38,7 +46,7 @@ export class SessionStore implements NodeSavedSessionStore {
     await this.db
       .insertInto('auth_session')
       .values({ key, session })
-      .onConflict((oc) => oc.doUpdateSet({ session }))
+      .onConflict((oc) => oc.column('key').doUpdateSet({ session }))
       .execute()
   }
   async del(key: string) {

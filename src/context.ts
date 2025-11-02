@@ -26,7 +26,7 @@ export type AppContext = {
 }
 
 export async function createAppContext(): Promise<AppContext> {
-  const db = createDb(env.DB_PATH)
+  const db = createDb(env.DATABASE_URL)
   await migrateToLatest(db)
   const oauthClient = await createOAuthClient(db)
   const ingester = createIngester(db)
