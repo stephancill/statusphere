@@ -256,6 +256,25 @@ export const createRouter = (ctx: AppContext): RequestListener => {
       const totalCount = totalCountResult?.count ?? 0
       const totalPages = Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE))
 
+      // Get job statistics
+      const jobStats = await ctx.db
+        .selectFrom('jobs')
+        .select(({ fn, val, ref }) => [
+          fn
+            .count<number>(ref('id'))
+            .filterWhere('status', '=', 'pending')
+            .as('pending'),
+          fn
+            .count<number>(ref('id'))
+            .filterWhere('status', '=', 'completed')
+            .as('completed'),
+          fn
+            .count<number>(ref('id'))
+            .filterWhere('status', '=', 'failed')
+            .as('failed'),
+        ])
+        .executeTakeFirst()
+
       // Fetch data stored in our SQLite
       const statuses = await ctx.db
         .selectFrom('status')
@@ -287,6 +306,7 @@ export const createRouter = (ctx: AppContext): RequestListener => {
               didHandleMap,
               currentPage,
               totalPages,
+              jobStats,
             }),
           ),
         )
@@ -318,6 +338,7 @@ export const createRouter = (ctx: AppContext): RequestListener => {
             myStatus,
             currentPage,
             totalPages,
+            jobStats,
           }),
         ),
       )

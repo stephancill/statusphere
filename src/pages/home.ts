@@ -40,6 +40,11 @@ type Props = {
   myStatus?: Status
   currentPage?: number
   totalPages?: number
+  jobStats?: {
+    pending: number
+    completed: number
+    failed: number
+  }
 }
 
 export function home(props: Props) {
@@ -56,6 +61,7 @@ function content({
   myStatus,
   currentPage = 1,
   totalPages = 1,
+  jobStats,
 }: Props) {
   // Pre-compute pagination values to avoid nested template issues
   const prevPage = currentPage - 1
@@ -135,6 +141,12 @@ function content({
                   >Next →</a
                 >`
               : html`<span class="pagination-link disabled">Next →</span>`}
+          </div>`
+        : ''}
+      ${jobStats
+        ? html`<div class="job-progress">
+            Sync status: ${jobStats.pending} pending, ${jobStats.completed}
+            completed, ${jobStats.failed} failed
           </div>`
         : ''}
     </div>

@@ -132,6 +132,7 @@ export function createJobQueue(
           data: Record<string, unknown>
         }> = []
         let pageCount = 0
+        const MAX_BACKFILL_JOBS = 5000
 
         // Fetch all follows with pagination
         do {
@@ -158,8 +159,19 @@ export function createJobQueue(
             'fetched follows page',
           )
 
-          // Collect backfill-statuses jobs for each follow
+          // Collect backfill-statuses jobs for each follow (up to max limit)
           for (const follow of follows) {
+            if (jobsToQueue.length >= MAX_BACKFILL_JOBS) {
+              logger.info(
+                {
+                  jobId: job.id,
+                  did,
+                  maxJobs: MAX_BACKFILL_JOBS,
+                },
+                'reached max backfill-statuses jobs limit',
+              )
+              break
+            }
             const followDid = follow.subject
             jobsToQueue.push({
               id: `backfill-statuses-${followDid}`,
@@ -169,6 +181,11 @@ export function createJobQueue(
           }
 
           cursor = followsResponse?.data.cursor
+
+          // Stop fetching more pages if we've reached the limit
+          if (jobsToQueue.length >= MAX_BACKFILL_JOBS) {
+            break
+          }
         } while (cursor)
 
         // Batch insert all jobs
