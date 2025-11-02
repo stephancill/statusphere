@@ -5,6 +5,7 @@ import { pino } from 'pino'
 import { createOAuthClient } from '#/auth/client'
 import { createDb, Database, migrateToLatest } from '#/db'
 import { createIngester } from '#/ingester'
+import { createJobQueue } from '#/job-queue'
 import { env } from '#/env'
 import {
   BidirectionalResolver,
@@ -17,7 +18,8 @@ import {
 export type AppContext = {
   db: Database
   ingester: Firehose
-  logger: pino.Logger
+  jobQueue: { start: () => void; destroy: () => Promise<void> }
+  logger: ReturnType<typeof pino>
   oauthClient: NodeOAuthClient
   resolver: BidirectionalResolver
   destroy: () => Promise<void>
@@ -28,17 +30,23 @@ export async function createAppContext(): Promise<AppContext> {
   await migrateToLatest(db)
   const oauthClient = await createOAuthClient(db)
   const ingester = createIngester(db)
-  const logger = pino({ name: 'server', level: env.LOG_LEVEL })
+  const jobQueue = createJobQueue(db, oauthClient)
+  const logger: ReturnType<typeof pino> = pino({
+    name: 'server',
+    level: env.LOG_LEVEL,
+  })
   const resolver = createBidirectionalResolver(oauthClient)
 
   return {
     db,
     ingester,
+    jobQueue,
     logger,
     oauthClient,
     resolver,
 
     async destroy() {
+      await jobQueue.destroy()
       await ingester.destroy()
       await db.destroy()
     },

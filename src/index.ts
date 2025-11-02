@@ -22,6 +22,9 @@ run(async (killSignal) => {
   // Subscribe to events on the firehose
   ctx.ingester.start()
 
+  // Start the job queue
+  ctx.jobQueue.start()
+
   // Wait for a termination signal
   if (!killSignal.aborted) await once(killSignal, 'abort')
   ctx.logger.info(`Signal received, shutting down...`)

@@ -38,6 +38,8 @@ type Props = {
   didHandleMap: Record<string, string | undefined>
   profile?: { displayName?: string }
   myStatus?: Status
+  currentPage?: number
+  totalPages?: number
 }
 
 export function home(props: Props) {
@@ -47,7 +49,21 @@ export function home(props: Props) {
   })
 }
 
-function content({ statuses, didHandleMap, profile, myStatus }: Props) {
+function content({
+  statuses,
+  didHandleMap,
+  profile,
+  myStatus,
+  currentPage = 1,
+  totalPages = 1,
+}: Props) {
+  // Pre-compute pagination values to avoid nested template issues
+  const prevPage = currentPage - 1
+  const nextPage = currentPage + 1
+  const showPagination = totalPages > 1
+  const hasPrev = currentPage > 1
+  const hasNext = currentPage < totalPages
+
   return html`<div id="root">
     <div class="error"></div>
     <div id="header">
@@ -104,6 +120,23 @@ function content({ statuses, didHandleMap, profile, myStatus }: Props) {
           </div>
         `
       })}
+      ${showPagination
+        ? html`<div class="pagination">
+            ${hasPrev
+              ? html`<a href=${'?page=' + prevPage} class="pagination-link"
+                  >← Previous</a
+                >`
+              : html`<span class="pagination-link disabled">← Previous</span>`}
+            <span class="pagination-info"
+              >Page ${currentPage} of ${totalPages}</span
+            >
+            ${hasNext
+              ? html`<a href=${'?page=' + nextPage} class="pagination-link"
+                  >Next →</a
+                >`
+              : html`<span class="pagination-link disabled">Next →</span>`}
+          </div>`
+        : ''}
     </div>
   </div>`
 }

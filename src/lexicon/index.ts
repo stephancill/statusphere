@@ -40,11 +40,21 @@ export class AppNS {
 
 export class AppBskyNS {
   _server: Server
+  graph: AppBskyGraphNS
   actor: AppBskyActorNS
 
   constructor(server: Server) {
     this._server = server
+    this.graph = new AppBskyGraphNS(server)
     this.actor = new AppBskyActorNS(server)
+  }
+}
+
+export class AppBskyGraphNS {
+  _server: Server
+
+  constructor(server: Server) {
+    this._server = server
   }
 }
 

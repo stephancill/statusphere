@@ -1,7 +1,7 @@
 import { Agent } from '@atproto/api'
 import { TID } from '@atproto/common'
 import { OAuthResolverError } from '@atproto/oauth-client-node'
-import express, { Request, Response } from 'express'
+import express from 'express'
 import { getIronSession } from 'iron-session'
 import type {
   IncomingMessage,
@@ -15,6 +15,7 @@ import { env } from '#/env'
 import * as Profile from '#/lexicon/types/app/bsky/actor/profile'
 import * as Status from '#/lexicon/types/xyz/statusphere/status'
 import { handler } from '#/lib/http'
+import { queueJob } from '#/lib/jobs'
 import { ifString } from '#/lib/util'
 import { page } from '#/lib/view'
 import { home } from '#/pages/home'
@@ -112,6 +113,23 @@ export const createRouter = (ctx: AppContext): RequestListener => {
         session.did = oauth.session.did
 
         await session.save()
+
+        // Queue backfill jobs for the authorized user
+        const userDid = oauth.session.did
+
+        // Queue backfill-statuses job for the current user (first in queue)
+        await queueJob(ctx.db, {
+          id: `backfill-statuses-${userDid}`,
+          type: 'backfill-statuses',
+          data: { did: userDid },
+        })
+
+        // Queue backfill-follows job
+        await queueJob(ctx.db, {
+          id: `backfill-follows-${userDid}`,
+          type: 'backfill-follows',
+          data: { did: userDid },
+        })
       } catch (err) {
         ctx.logger.error({ err }, 'oauth callback failed')
       }
@@ -224,19 +242,34 @@ export const createRouter = (ctx: AppContext): RequestListener => {
       // If the user is signed in, get an agent which communicates with their server
       const agent = await getSessionAgent(req, res, ctx)
 
+      // Pagination
+      const ITEMS_PER_PAGE = 10
+      const pageParam = ifString(req.query.page)
+      const currentPage = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1
+      const offset = (currentPage - 1) * ITEMS_PER_PAGE
+
+      // Get total count for pagination
+      const totalCountResult = await ctx.db
+        .selectFrom('status')
+        .select(({ fn }) => [fn.count<number>('uri').as('count')])
+        .executeTakeFirst()
+      const totalCount = totalCountResult?.count ?? 0
+      const totalPages = Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE))
+
       // Fetch data stored in our SQLite
       const statuses = await ctx.db
         .selectFrom('status')
         .selectAll()
-        .orderBy('indexedAt', 'desc')
-        .limit(10)
+        .orderBy('createdAt', 'desc')
+        .limit(ITEMS_PER_PAGE)
+        .offset(offset)
         .execute()
       const myStatus = agent
         ? await ctx.db
             .selectFrom('status')
             .selectAll()
             .where('authorDid', '=', agent.assertDid)
-            .orderBy('indexedAt', 'desc')
+            .orderBy('createdAt', 'desc')
             .executeTakeFirst()
         : undefined
 
@@ -247,7 +280,16 @@ export const createRouter = (ctx: AppContext): RequestListener => {
 
       if (!agent) {
         // Serve the logged-out view
-        return res.type('html').send(page(home({ statuses, didHandleMap })))
+        return res.type('html').send(
+          page(
+            home({
+              statuses,
+              didHandleMap,
+              currentPage,
+              totalPages,
+            }),
+          ),
+        )
       }
 
       // Fetch additional information about the logged-in user
@@ -262,16 +304,23 @@ export const createRouter = (ctx: AppContext): RequestListener => {
       const profileRecord = profileResponse?.data
 
       const profile =
-        profileRecord &&
-        Profile.isRecord(profileRecord.value) &&
-        Profile.validateRecord(profileRecord.value).success
+        profileRecord && Profile.isRecord(profileRecord.value)
           ? profileRecord.value
           : {}
 
       // Serve the logged-in view
-      res
-        .type('html')
-        .send(page(home({ statuses, didHandleMap, profile, myStatus })))
+      res.type('html').send(
+        page(
+          home({
+            statuses,
+            didHandleMap,
+            profile,
+            myStatus,
+            currentPage,
+            totalPages,
+          }),
+        ),
+      )
     }),
   )
 

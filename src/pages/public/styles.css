@@ -229,3 +229,38 @@ button:hover,
   display: block;
   margin-top: 1rem;
 }
+
+.pagination {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding: 1rem;
+}
+
+.pagination-link {
+  color: var(--primary-500);
+  text-decoration: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: #fff;
+}
+
+.pagination-link:hover {
+  background-color: var(--primary-100);
+  border-color: var(--primary-400);
+}
+
+.pagination-link.disabled {
+  color: var(--gray-500);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.pagination-info {
+  color: var(--gray-500);
+  font-size: 0.9rem;
+}

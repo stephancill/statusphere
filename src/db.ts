@@ -13,6 +13,7 @@ export type DatabaseSchema = {
   status: Status
   auth_session: AuthSession
   auth_state: AuthState
+  jobs: Job
 }
 
 export type Status = {
@@ -31,6 +32,15 @@ export type AuthSession = {
 export type AuthState = {
   key: string
   state: AuthStateJson
+}
+
+export type Job = {
+  id: string
+  data: string
+  type: string
+  status: 'pending' | 'completed' | 'failed'
+  createdAt: string
+  completedAt: string | null
 }
 
 type AuthStateJson = string
@@ -72,6 +82,23 @@ migrations['001'] = {
     await db.schema.dropTable('auth_state').execute()
     await db.schema.dropTable('auth_session').execute()
     await db.schema.dropTable('status').execute()
+  },
+}
+
+migrations['002'] = {
+  async up(db: Kysely<unknown>) {
+    await db.schema
+      .createTable('jobs')
+      .addColumn('id', 'varchar', (col) => col.primaryKey())
+      .addColumn('data', 'varchar', (col) => col.notNull())
+      .addColumn('createdAt', 'varchar', (col) => col.notNull())
+      .addColumn('completedAt', 'varchar', (col) => col)
+      .addColumn('type', 'varchar', (col) => col.notNull())
+      .addColumn('status', 'varchar', (col) => col.notNull())
+      .execute()
+  },
+  async down(db: Kysely<unknown>) {
+    await db.schema.dropTable('jobs').execute()
   },
 }
 
