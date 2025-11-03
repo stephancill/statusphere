@@ -279,7 +279,10 @@ export const createRouter = (ctx: AppContext): RequestListener => {
       const statuses = await ctx.db
         .selectFrom('status')
         .selectAll()
-        .orderBy('createdAt', 'desc')
+        .orderBy(
+          (eb) => eb.fn('LEAST', [eb.ref('createdAt'), eb.ref('indexedAt')]),
+          'desc',
+        )
         .limit(ITEMS_PER_PAGE)
         .offset(offset)
         .execute()
@@ -288,7 +291,11 @@ export const createRouter = (ctx: AppContext): RequestListener => {
             .selectFrom('status')
             .selectAll()
             .where('authorDid', '=', agent.assertDid)
-            .orderBy('createdAt', 'desc')
+            .orderBy(
+              (eb) =>
+                eb.fn('LEAST', [eb.ref('createdAt'), eb.ref('indexedAt')]),
+              'desc',
+            )
             .executeTakeFirst()
         : undefined
 
